@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:igeo/utils/routes.dart';
 import '../models/point.dart';
-import '../models/project.dart';
+import '../utils/fb_utils.dart';
 import '../utils/db_utils.dart';
 
 class EditPointScreen extends StatefulWidget {
@@ -47,21 +47,29 @@ class _EditPointScreenState extends State<EditPointScreen> {
 
   Future<void> _saveChanges() async {
     if (_formKey.currentState!.validate()) {
-      final updatedPoint = Point(
-        id: _originalPoint.id,
-        project_id: _originalPoint.project_id,
-        name: _nameController.text,
-        date: _originalPoint.date,
-        time: _originalPoint.time,
-        lat: double.tryParse(_latController.text),
-        long: double.tryParse(_longController.text),
-        description: _descriptionController.text,
+    final updatedPoint = Point(
+      id: _originalPoint.id,
+      project_id: _originalPoint.project_id,
+      name: _nameController.text,
+      date: _originalPoint.date,
+      time: _originalPoint.time,
+      lat: double.tryParse(_latController.text),
+      long: double.tryParse(_longController.text),
+      description: _descriptionController.text,
+      user_id: _originalPoint.user_id,
+      isFavorite: _originalPoint.isFavorite,
+      image: _originalPoint.image,
       );
 
       await DbUtils.updatePoint(updatedPoint);
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.HOME2,
-        (Route<dynamic> route) => false, // Remove todas as rotas anteriores
+      
+      await FirestoreUtils().updatePoint(updatedPoint);
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.HOME2,
+      (Route<dynamic> route) => false,
       );
     }
   }

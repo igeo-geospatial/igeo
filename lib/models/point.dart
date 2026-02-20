@@ -1,19 +1,46 @@
-import 'package:flutter/widgets.dart';
+import 'package:hive/hive.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:io';
 
-class Point with ChangeNotifier {
-  int? id;
+part 'point.g.dart';
+
+@HiveType(typeId: 0)
+class Point extends HiveObject with ChangeNotifier {
+
+  @HiveField(0)
+  String? id;
+
+  @HiveField(1)
   String? name;
+
+  @HiveField(2)
   double? lat;
+
+  @HiveField(3)
   double? long;
+
+  @HiveField(4)
   String? date;
+
+  @HiveField(5)
   String? time;
+
+  @HiveField(6)
   String? description;
+
+  @HiveField(7)
   int? user_id;
-  int? project_id;
+
+  @HiveField(8)
+  String? project_id;
+
+  @HiveField(9)
   bool isFavorite;
-  List<String> image = [];
-  List<File>? pickedImages = [];
+
+  
+  @HiveField(10)
+  List<String>? image;
+
 
   Point({
     this.id,
@@ -26,34 +53,57 @@ class Point with ChangeNotifier {
     this.user_id,
     this.project_id,
     this.isFavorite = false,
-    this.pickedImages = const [],
+    this.image,
   });
 
   void toggleFavorite() {
     isFavorite = !isFavorite;
+    save(); 
     notifyListeners();
   }
 
   void addUrlToImageList(String url) {
-    image.add(url);
+    image ??= [];
+    image!.add(url);
+    save();
   }
 
   void changeCoordinates(double lat, double long) {
     this.lat = lat;
     this.long = long;
+    save();
     notifyListeners();
   }
-
-  // Método toMap para conversão para formato de banco de dados
+  
   Map<String, dynamic> toMap() {
-    return {
-      'project_id': project_id,
-      'name': name,
-      'date': date,
-      'time': time,
-      'lat': lat,
-      'long': long,
-      'description': description,
-    };
-  }
+  return {
+    'project_id': project_id,
+    'name': name,
+    'lat': lat,
+    'long': long,
+    'date': date,
+    'time': time,
+    'description': description,
+    'user_id': user_id,
+    'isFavorite': isFavorite,
+    'image': image,
+  };
+}
+factory Point.fromMap(String id, Map<String, dynamic> map) {
+  return Point(
+    id: id,
+    project_id: map['project_id'],
+    name: map['name'],
+    lat: (map['lat'] as num?)?.toDouble(),
+    long: (map['long'] as num?)?.toDouble(),
+    date: map['date'],
+    time: map['time'],
+    description: map['description'],
+    user_id: map['user_id'],
+    isFavorite: map['isFavorite'] ?? false,
+    image: map['image'] != null
+        ? List<String>.from(map['image'])
+        : null,
+  );
+}
 }
