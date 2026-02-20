@@ -16,11 +16,11 @@ class _NewPointFormScreenState extends State<NewPointFormScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  List<File> pickedImages = [];
+  List<File> localImages = [];
 
   void addImage(File pickedImage) {
-    if (pickedImages.length >= 4) return;
-    pickedImages.add(pickedImage);
+    if (localImages.length >= 4) return;
+  localImages.add(pickedImage);
   }
 
   void sendBackData(BuildContext context, Project project) {
@@ -68,7 +68,7 @@ class _NewPointFormScreenState extends State<NewPointFormScreen> {
       time: DateTime.now().toString().substring(10, 19),
       user_id: 1,
       project_id: project.id,
-      pickedImages: pickedImages,
+      image: [],
     );
 
     Navigator.pop(context, newPoint);

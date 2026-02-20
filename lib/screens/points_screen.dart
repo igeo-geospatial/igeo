@@ -86,7 +86,7 @@ class _PointsScreenState extends State<PointsScreen> {
     String date,
     String time,
     String description,
-    List<File> photos,
+    List<String> images,
   ) async {
     final Map<String, dynamic> pointData = {
       'project_id': projectId.toString(),
@@ -98,13 +98,26 @@ class _PointsScreenState extends State<PointsScreen> {
       'description': description,
       'is_favorite': 'false',
     };
+  }
+    Future<void> updatePoint(Point point) async {
+    final Map<String, dynamic> pointData = {
+      'id': point.id,
+      'project_id': point.project_id,
+      'name': point.name,
+      'lat': point.lat.toString(),
+      'long': point.long.toString(),
+      'date': point.date,
+      'time': point.time,
+      'description': point.description,
+      'is_favorite': point.isFavorite.toString(),
+  };
 
     List<String> encodedImages = [];
 
-    for (int i = 0; i < photos.length && i < 4; i++) {
-      final encoded = await compressAndEncodeImage(photos[i].path);
-      if (encoded != null) {
-        encodedImages.add(encoded);
+    if (point.image != null) {
+      for (int i = 0; i < point.image!.length && i < 4; i++) {
+        final encoded = await compressAndEncodeImage(point.image![i]);
+        if (encoded != null) encodedImages.add(encoded);
       }
     }
 
@@ -114,8 +127,7 @@ class _PointsScreenState extends State<PointsScreen> {
     //   pointData['image${i + 1}'] = (i < photos.length) ? photos[i].path : '';
     // }
 
-    await firestore.createPoint(pointData);
-    //await DbUtils.insert('points', pointData);
+    await firestore.updatePoint(point); 
     await getPoints();
     setState(() {});
   }
@@ -224,7 +236,7 @@ class _PointsScreenState extends State<PointsScreen> {
           result.date!,
           result.time!,
           result.description!,
-          result.pickedImages!,
+          result.image!,
         );
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('New point added')),

@@ -1,9 +1,5 @@
 import 'package:flutter/widgets.dart';
-import '../utils/db_utils.dart';
-
 import 'point.dart';
-
-import 'dart:convert';
 
 class PointList with ChangeNotifier {
   List<Point> points = [];
@@ -28,20 +24,14 @@ class PointList with ChangeNotifier {
   }
 
   Point getPoint(String pointId, String projectId) {
-    return points
-        .where((point) => point.id == pointId && point.project_id == projectId)
-        .first;
+    return points.firstWhere(
+      (point) => point.id == pointId && point.project_id == projectId,
+    );
   }
 
   void togglePointFavorite(String pointId, String projectId) {
-    if (getPoint(pointId, projectId).isFavorite == false) {
-      getPoint(pointId, projectId).isFavorite = true;
-      DbUtils.favoritePoint(pointId, projectId);
-    } else {
-      getPoint(pointId, projectId).isFavorite = false;
-      DbUtils.favoritePoint(pointId, projectId);
-    }
-    print(getPoint(pointId, projectId).isFavorite);
+    final point = getPoint(pointId, projectId);
+    point.isFavorite = !point.isFavorite;
     notifyListeners();
   }
 
