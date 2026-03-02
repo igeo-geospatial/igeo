@@ -9,7 +9,7 @@ import '../models/project.dart';
 class ProjectItem extends StatelessWidget {
   final Project project;
 
-  final Function(int) onDeleteProject;
+  final Function(String) onDeleteProject;
 
   const ProjectItem(this.project, this.onDeleteProject, {super.key});
 
@@ -77,11 +77,9 @@ class ProjectItem extends StatelessWidget {
                     size: 14,
                   ),
                   Text(
-                    " " +
-                        DateFormat("d/M/yyyy")
-                            .format(DateTime.now())
-                            .toString(),
-                    style: TextStyle(fontSize: 12),
+                    " ${DateFormat("d/M/yyyy")
+                            .format(project.createdAt)}",
+                    style: const TextStyle(fontSize: 12),
                   )
                 ],
               ),
