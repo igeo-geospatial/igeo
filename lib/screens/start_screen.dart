@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/igeo_appbar.dart';
 import '../components/text.dart';
+import '../utils/auth_utils.dart';
 import '../utils/db_utils.dart';
 import '../utils/routes.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -14,12 +15,15 @@ class StartScreen extends StatefulWidget {
 }
 
 class _StartScreenState extends State<StartScreen> {
+  final AuthUtils auth = AuthUtils();
   bool _isLoading = true;
   bool accept = false;
+  bool loggedIn = false;
 
   @override
   void initState() {
     super.initState();
+    _checkSignInStatus();
     _checkPermissions();
   }
 
@@ -36,6 +40,17 @@ class _StartScreenState extends State<StartScreen> {
     }
 
     setState(() => _isLoading = false);
+  }
+
+  _checkSignInStatus() {
+    loggedIn = auth.getFirebaseAuthUser() != null;
+  }
+
+  _logOut() async {
+    await auth.signOut();
+    setState(() {
+      loggedIn = false;
+    });
   }
 
   submitForm() async {
@@ -79,10 +94,6 @@ class _StartScreenState extends State<StartScreen> {
               // });
               Navigator.of(context).pop();
               await DbUtils.updateAccept();
-
-              Navigator.of(context).pushNamed(
-                AppRoutes.HOME2,
-              );
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -150,7 +161,11 @@ class _StartScreenState extends State<StartScreen> {
                   ElevatedButton(
                     onPressed: () async {
                       await submitForm();
+                      if (!loggedIn) {
+                        Navigator.pushNamed(context, AppRoutes.LOGIN);
+                      } else {
                       Navigator.pushReplacementNamed(context, AppRoutes.HOME2);
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Theme.of(context).primaryColor,
@@ -160,6 +175,20 @@ class _StartScreenState extends State<StartScreen> {
                       style: TextStyle(color: Colors.white),
                     ),
                   ),
+                  loggedIn ?
+                    ElevatedButton(
+                      onPressed: () async {
+                        await _logOut();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).primaryColor,
+                      ),
+                      child: const Text(
+                        'Logout',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    )
+                      : const SizedBox.shrink()
                 ],
               ),
             ),

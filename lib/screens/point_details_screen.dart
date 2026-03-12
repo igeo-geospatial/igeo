@@ -4,14 +4,15 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/point.dart';
 import '../models/project.dart';
-import '../utils/db_utils.dart';
 import '../components/image_item.dart';
+import '../utils/fb_utils.dart';
 
 class PointDetailScreen extends StatelessWidget {
   const PointDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final FirestoreUtils firestore = FirestoreUtils();
     final arguments = (ModalRoute.of(context)?.settings.arguments ??
         <String, dynamic>{}) as Map;
     final point = arguments["point"] as Point;
@@ -19,16 +20,18 @@ class PointDetailScreen extends StatelessWidget {
     List<String> images = [];
 
     Future<void> loadData() async {
-      final dataList = await DbUtils.queryImages(point.id!, point.project_id!);
-
-      for (int i = 1; i <= 4; i++) {
-        final imageKey = 'image$i';
-        if (dataList.isNotEmpty &&
-            dataList[0][imageKey] != null &&
-            dataList[0][imageKey].toString().isNotEmpty) {
-          images.add(dataList[0][imageKey].toString());
-        }
-      }
+      final pointFB = await firestore.getPoint(point.project_id!, point.id!);
+      images = pointFB?.image ?? [];
+      // final dataList = await DbUtils.queryImages(point.id!, point.project_id!);
+      //
+      // for (int i = 1; i <= 4; i++) {
+      //   final imageKey = 'image$i';
+      //   if (dataList.isNotEmpty &&
+      //       dataList[0][imageKey] != null &&
+      //       dataList[0][imageKey].toString().isNotEmpty) {
+      //     images.add(dataList[0][imageKey].toString());
+      //   }
+      // }
     }
 
     return Scaffold(
@@ -78,16 +81,65 @@ class PointDetailScreen extends StatelessWidget {
         //   ),
         // ],
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
-            onPressed: () => Navigator.pushNamed(
-              context,
-              '/edit-point',
-              arguments: {
-                'point': point,
-                'project': project,
-              },
-            ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            onSelected: (value) {
+              if (value == 'edit') {
+                Navigator.pushNamed(
+                  context,
+                  '/edit-point',
+                  arguments: {
+                    'point': point,
+                    'project': project,
+                  },
+                );
+              } else if (value == 'delete') {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Excluir ponto'),
+                    content: const Text('Tem certeza que deseja excluir este ponto?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancelar'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          Navigator.pop(context);
+                          Navigator.pop(context);
+                          firestore.deletePoint(point);
+                        },
+                        child: const Text('Excluir'),
+                      ),
+                    ],
+                  ),
+                );
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit, size: 20),
+                    SizedBox(width: 8),
+                    Text('Editar'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete, size: 20),
+                    SizedBox(width: 8),
+                    Text('Excluir'),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -273,7 +325,7 @@ class PointDetailScreen extends StatelessWidget {
                                           itemBuilder:
                                               (BuildContext context, index) =>
                                                   ImageItem(
-                                                      imageUrl: images[index]),
+                                                      base64Image: images[index]),
                                         ),
                                       ),
                               ],
