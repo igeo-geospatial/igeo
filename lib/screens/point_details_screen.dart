@@ -4,14 +4,15 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/point.dart';
 import '../models/project.dart';
-import '../utils/db_utils.dart';
 import '../components/image_item.dart';
+import '../utils/fb_utils.dart';
 
 class PointDetailScreen extends StatelessWidget {
   const PointDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final FirestoreUtils firestore = FirestoreUtils();
     final arguments = (ModalRoute.of(context)?.settings.arguments ??
         <String, dynamic>{}) as Map;
     final point = arguments["point"] as Point;
@@ -19,16 +20,18 @@ class PointDetailScreen extends StatelessWidget {
     List<String> images = [];
 
     Future<void> loadData() async {
-      final dataList = await DbUtils.queryImages(point.id!, point.project_id!);
-
-      for (int i = 1; i <= 4; i++) {
-        final imageKey = 'image$i';
-        if (dataList.isNotEmpty &&
-            dataList[0][imageKey] != null &&
-            dataList[0][imageKey].toString().isNotEmpty) {
-          images.add(dataList[0][imageKey].toString());
-        }
-      }
+      final pointFB = await firestore.getPoint(point.project_id!, point.id!);
+      images = pointFB?.image ?? [];
+      // final dataList = await DbUtils.queryImages(point.id!, point.project_id!);
+      //
+      // for (int i = 1; i <= 4; i++) {
+      //   final imageKey = 'image$i';
+      //   if (dataList.isNotEmpty &&
+      //       dataList[0][imageKey] != null &&
+      //       dataList[0][imageKey].toString().isNotEmpty) {
+      //     images.add(dataList[0][imageKey].toString());
+      //   }
+      // }
     }
 
     return Scaffold(
@@ -79,17 +82,21 @@ class PointDetailScreen extends StatelessWidget {
         // ],
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
-            onPressed: () => Navigator.pushNamed(
+            onPressed: () async {
+              Navigator.pushNamed(
               context,
               '/edit-point',
               arguments: {
-                'point': point,
-                'project': project,
+              'point': point,
+              'project': project,
               },
+              );
+           },
+            icon: const Icon(
+            Icons.edit,
+            color: Colors.white,
             ),
-          ),
-        ],
+           )]
       ),
       body: FutureBuilder(
         future: loadData(),
@@ -227,8 +234,81 @@ class PointDetailScreen extends StatelessWidget {
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.only(top: 10),
-                                  child: Text("${point.description}"),
+                                  child: Text(
+                                    point.description == null ||
+                                        point.description!.trim().isEmpty
+                                        ? "No description added"
+                                        : point.description!,
+                                    style: TextStyle(
+                                      color: point.description == null ||
+                                          point.description!.trim().isEmpty
+                                          ? Colors.grey
+                                          : null,
+                                    ),
+                                  ),
                                 ),
+                              ],
+                            ),
+                          ),
+                          const Divider(),
+
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.account_tree,
+                                      size: 14,
+                                      color: Colors.amber,
+                                    ),
+                                    Text(
+                                      " Geomorphological Classification",
+                                      style: TextStyle(color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 10),
+
+                                if (point.geomorphClassification == null ||
+                                    point.geomorphClassification!.isEmpty)
+                                  const Center(
+                                    child:  const Text(
+                                      "No classification added",
+                                      style: TextStyle(color: Colors.grey),
+                                    ),
+                                  )
+                                else ...[
+                                  Text(
+                                    point.geomorphClassification!.first.first,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF004D40),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 10),
+
+                                  ...point.geomorphClassification!.map(
+                                        (path) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text("• "),
+                                          Expanded(
+                                            child: Text(
+                                              path.skip(1).join(" > "),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -273,7 +353,7 @@ class PointDetailScreen extends StatelessWidget {
                                           itemBuilder:
                                               (BuildContext context, index) =>
                                                   ImageItem(
-                                                      imageUrl: images[index]),
+                                                      base64Image: images[index]),
                                         ),
                                       ),
                               ],

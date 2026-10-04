@@ -4,12 +4,13 @@ import '../screens/points_screen.dart';
 //import 'package:igeo_flutter/screens/project_points_screen.dart';
 
 import '../models/project.dart';
+import '../utils/fb_utils.dart';
 //import '../utils/routes.dart';
 
 class ProjectItem extends StatelessWidget {
   final Project project;
 
-  final Function(int) onDeleteProject;
+  final Function(String) onDeleteProject;
 
   const ProjectItem(this.project, this.onDeleteProject, {super.key});
 
@@ -22,6 +23,8 @@ class ProjectItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final FirestoreUtils firestore = FirestoreUtils();
+
     return Dismissible(
       direction: DismissDirection.horizontal,
       background: Padding(
@@ -38,10 +41,33 @@ class ProjectItem extends StatelessWidget {
         ),
       ),
       key: ValueKey(project.id),
-      onDismissed: (_) {
-        onDeleteProject(
-          project.id,
+      confirmDismiss: (direction) async {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Delete project'),
+            content: const Text('Are you sure you want to delete this project and all its points?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(context, true);
+                },
+                child: const Text('Delete', style: TextStyle(color: Colors.red),),
+              ),
+            ],
+          ),
         );
+
+        if (confirm == true) {
+          await firestore.deleteProject(project.id);
+          return true;
+        }
+
+        return false;
       },
       child: Padding(
         padding: const EdgeInsets.all(2.0),
@@ -77,11 +103,9 @@ class ProjectItem extends StatelessWidget {
                     size: 14,
                   ),
                   Text(
-                    " " +
-                        DateFormat("d/M/yyyy")
-                            .format(DateTime.now())
-                            .toString(),
-                    style: TextStyle(fontSize: 12),
+                    " ${DateFormat("d/M/yyyy")
+                            .format(project.createdAt)}",
+                    style: const TextStyle(fontSize: 12),
                   )
                 ],
               ),
